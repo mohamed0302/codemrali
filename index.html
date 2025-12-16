@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>الاستعلام عن كود الطالب</title>
+
+<style>
+:root {
+  --main: #1e88e5;
+  --bg: #f2f4f8;
+}
+
+body {
+  margin: 0;
+  font-family: Tahoma, Arial, sans-serif;
+  background: var(--bg);
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 16px;
+}
+
+h1 {
+  text-align: center;
+  color: var(--main);
+  font-size: 24px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  margin-top: 12px;
+}
+
+.card {
+  background: #fff;
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+.card h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+}
+
+.info {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+.label {
+  color: #555;
+}
+
+.code {
+  font-size: 28px;
+  font-weight: bold;
+  color: var(--main);
+  text-align: center;
+  margin-top: 16px;
+}
+
+.notfound {
+  background: #fff3cd;
+  padding: 14px;
+  margin-top: 18px;
+  border-radius: 10px;
+  font-size: 18px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  h1 { font-size: 22px; }
+  .card h2 { font-size: 20px; }
+  .info { font-size: 18px; }
+  .code { font-size: 24px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>🔍 الاستعلام عن كود الطالب عند استاذ علي ابو بكر </h1>
+  <input id="search" placeholder="اكتب اسم الطالب">
+  <div id="results"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCI55J747ym_OPI5mrLyTtRxPrSCMXoD3Y",
+  authDomain: "alisystem-3a4c5.firebaseapp.com",
+  databaseURL: "https://alisystem-3a4c5-default-rtdb.firebaseio.com",
+  projectId: "alisystem-3a4c5",
+  storageBucket: "alisystem-3a4c5.firebasestorage.app",
+  messagingSenderId: "799453343820",
+  appId: "1:799453343820:web:5184c45fad02c74b4944e9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let students = [];
+let typingTimer;
+
+// تطبيع الاسم
+function normalize(text = "") {
+  return text
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, "");
+}
+
+// تحميل البيانات مرة واحدة
+async function loadStudents() {
+  const snap = await get(ref(db, "students"));
+  if (!snap.exists()) return;
+
+  const data = snap.val();
+  for (let code in data) {
+    const meta = data[code].meta;
+    if (meta && meta["الاسم"]) {
+      students.push({
+        code,
+        name: meta["الاسم"],
+        grade: meta["الصف"] || "غير محدد"
+      });
+    }
+  }
+}
+loadStudents();
+
+// البحث بدون تهنيج
+document.getElementById("search").addEventListener("input", e => {
+  clearTimeout(typingTimer);
+
+  typingTimer = setTimeout(() => {
+    const value = normalize(e.target.value);
+    const results = document.getElementById("results");
+    results.innerHTML = "";
+
+    if (value.length < 3) return;
+
+    const match = students.find(s =>
+      normalize(s.name).includes(value)
+    );
+
+    if (match) {
+      results.innerHTML = `
+        <div class="card">
+          <h2>${match.name}</h2>
+
+          <div class="info">
+            <span class="label">الصف:</span> ${match.grade}
+          </div>
+
+          <div class="code">
+            كود الطالب: ${match.code}
+          </div>
+        </div>
+      `;
+    } else {
+      results.innerHTML = `
+        <div class="notfound">
+          ❌ لم يتم العثور على الاسم
+        </div>
+      `;
+    }
+  }, 300);
+});
+</script>
+
+</body>
+</html>
